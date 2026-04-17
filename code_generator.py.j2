@@ -1,0 +1,126 @@
+
+
+#!/usr/bin/env python3
+
+import sys
+import os
+# 1. Path to the KMC root (to find the BeESSS package)
+root_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+# 2. Path to the interface folder (to satisfy BeESSS's internal imports)
+interface_path = os.path.join(root_path, 'BeESSS', 'interface')
+
+# Add both to sys.path
+for path in [root_path, interface_path]:
+    if path not in sys.path:
+        sys.path.append(path)
+
+import numpy as np
+import scipy.sparse
+from scipy.sparse import diags
+from BeESSS.interface.kmc_project import Project
+from scipy.special import erfc
+import scipy as sp
+import random
+import json
+import copy
+import logging
+import matplotlib.pyplot as plt
+import math
+import pprint
+from BeESSS.interface.field import Field
+from BeESSS.interface.rules import UpdateRule, InitRule, Phase
+from scipy.sparse import load_npz
+import Interface_overhaul_2 as face
+import Compile as compile
+
+
+pr = Project('model_RD')
+
+####################################Define Varaibles
+reacts = face.reacts
+products =face.products
+reactions = products - reacts 
+compartment = face.compartment
+rd = face.rd
+size = {{size}}
+state = pr.define_state(name = 'city', type = 'double', size = size) 
+
+
+
+
+#Define a dictionary to store reaction names and transition matrxi
+
+reactions_dic = {}
+for i in range(rd.shape[0]):
+    reaction = compile.build_block_row(reactions[i], rd[i])
+    react_matrix = - compile.build_block_row(reacts[i], rd[i])
+    number_of_transitions = reaction.shape[0]
+    rate_reaction_matrix = rd[i].toarray()[0]
+    rate_reaction_sparsity = [[x] for x in rd[i].indices.tolist() ]
+    factor_matrix =  reacts[i].toarray()[0]
+    factor_sparsity = [reacts[i].indices.tolist()for _ in range(number_of_transitions)]
+
+
+    reactions_dic[f"Reaction_{i+1}"] =  {
+        "transition_matrix" : reaction,
+        "transition_sparsity" : compile.csr_negative_indices_per_row(react_matrix),
+        "rate_reaction_matrix" : rate_reaction_matrix,
+        "rate_reaction_sparsity" : rate_reaction_sparsity,
+        "factor_matrix": factor_matrix,
+        "factor_sparsity" : factor_sparsity,
+    }
+
+#Printing reactions
+formatted_reactions_dic = pprint.pformat(reactions_dic, indent=1, sort_dicts=False, compact=False, width=120, depth=20)
+
+print(formatted_reactions_dic)
+
+
+######################################## DIFFUSION PART ##########################################
+
+tensors_dict = compile.edge_tensors(compartment, reactions)
+rates_dict = compile.get_diffusion_rate(compartment)
+
+diffusion_dic = {}
+for key in tensors_dict:
+    diffusion_dic[key] = {
+        "transition_matrix": tensors_dict[key],
+        "transition_sparsity": compile.get_state_spars_matrix(tensors_dict[key]).tolist(),
+        "rate_diffusion_matrix": [rates_dict.get(key) for _ in range(reactions.shape[1])],
+        "rate_diffusion_sparsity": [[i] for i in range(reactions.shape[1])]
+    }
+
+
+formatted_diffusion_dic = pprint.pformat(diffusion_dic, indent=4, sort_dicts=False, compact=True, width=120, depth=20)
+
+
+
+
+
+
+
+formatted_diffusion_dic = pprint.pformat(diffusion_dic, indent=1, sort_dicts=False, compact=False, width=120, depth=20)
+
+print("Diffusion_DIC", formatted_diffusion_dic)
+
+
+##################################### Save Dictionary in json file
+
+data = {
+    "formatted_reactions_dic": formatted_reactions_dic,
+    "formatted_diffusion_dic": formatted_diffusion_dic
+}
+
+with open("transition.json", "w") as file:
+    json.dump(data, file, indent=4)
+####################### Define Processes
+
+
+{{reactions_process_create}}
+
+
+{{diffusion_process_create}}
+
+
+pr.generate_code()

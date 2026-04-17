@@ -1,0 +1,41 @@
+[
+    {
+        "reactants": [
+            {
+                "coef": 2,
+                "species": "S",
+                "color": "#c83687"
+            },
+            {
+                "coef": 1,
+                "species": "I",
+                "color": "#69e4be"
+            }
+        ],
+        "products": [
+            {
+                "coef": 1,
+                "species": "R ",
+                "color": "#57ab3e"
+            }
+        ],
+        "name": "Reaction 1"
+    },
+    {
+        "reactants": [
+            {
+                "coef": 2,
+                "species": "S",
+                "color": "#1139ce"
+            }
+        ],
+        "products": [
+            {
+                "coef": 1,
+                "species": "I",
+                "color": "#1a3252"
+            }
+        ],
+        "name": "Reaction 2"
+    }
+]

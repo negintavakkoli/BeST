@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Timeline Scatter: Time After First Meeting</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <h1>Time After First Meeting</h1>
+  <svg id="chart"></svg>
+  <script>
+    const data = [
+      { decade: "1970s", months: 2 },
+      { decade: "1970s", months: 600 },
+      { decade: "2010s", months: 180 },
+      { decade: "2010s", months: 240 },
+      // ... more data
+    ];
+
+    const margin = { top: 20, right: 20, bottom: 40, left: 60 };
+    const width = 800 - margin.left - margin.right;
+    const height = 400 - margin.top - margin.bottom;
+
+    const svg = d3.select("#chart")
+      .attr("viewBox", `0 0 ${width + margin.left + margin.right} ${height + margin.top + margin.bottom}`)
+      .append("g")
+      .attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const x = d3.scalePoint()
+      .domain([...new Set(data.map(d => d.decade))])
+      .range([0, width])
+      .padding(0.5);
+
+    const y = d3.scaleLinear()
+      .domain([0, d3.max(data, d => d.months)])
+      .nice()
+      .range([height, 0]);
+
+    const color = d3.scaleOrdinal()
+      .domain(["1970s", "2010s"])
+      .range(["steelblue", "tomato"]);
+
+    svg.append("g")
+      .attr("transform", `translate(0, ${height})`)
+      .call(d3.axisBottom(x));
+
+    svg.append("g").call(d3.axisLeft(y).ticks(6).tickFormat(d => d + " mo"));
+
+    svg.selectAll("circle")
+      .data(data)
+      .join("circle")
+      .attr("cx", d => x(d.decade))
+      .attr("cy", d => y(d.months))
+      .attr("r", 4)
+      .attr("fill", d => color(d.decade))
+      .attr("opacity", 0.7);
+  </script>
+</body>
+</html>
