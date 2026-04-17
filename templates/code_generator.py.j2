@@ -4,16 +4,13 @@
 
 import sys
 import os
-# 1. Path to the KMC root (to find the BeESSS package)
-root_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+# Use an environment variable or the auto-detected path
+BEESSS_PATH = os.getenv("BEESSS_PATH", "{{ beesss_path }}")
+sys.path.append(BEESSS_PATH)
+sys.path.append(os.path.join(BEESSS_PATH, 'interface'))
 
-# 2. Path to the interface folder (to satisfy BeESSS's internal imports)
-interface_path = os.path.join(root_path, 'BeESSS', 'interface')
-
-# Add both to sys.path
-for path in [root_path, interface_path]:
-    if path not in sys.path:
-        sys.path.append(path)
+from BeESSS.interface.kmc_project import Project
+from BeESSS.interface.field import Field
 
 import numpy as np
 import scipy.sparse

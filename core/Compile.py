@@ -24,6 +24,17 @@ import jinja2
 data_directory = "Data/"
 result_directory = "Results/"
 
+
+class KMCCompiler:
+    def __init__(self, reacts, products, compartment, rd, init_values):
+        self.reacts = reacts
+        self.products = products
+        self.compartment = compartment
+        self.rd = rd
+        self.init_values = init_values
+        self.reactions = products - reacts
+
+
 ###################################################################################### DATA FROM USERS ###########################################################################################
 reacts = face.reacts
 products = face.products
