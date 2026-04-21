@@ -1,0 +1,54 @@
+// --- Inside diagram.zip/For Diagram/templates/mainRD.cpp.j2 ---
+
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <string>
+
+// ... existing includes ...
+
+int main(int argc, char *argv[]) {
+    BeESSS::integrators::kmc_integrator model_RD;
+
+    // --- NEW: RUNTIME PARAMETER LOADING ---
+    std::vector<double> initial_state;
+    int max_number, total_step, interval_step;
+    std::string output_filename;
+
+    std::ifstream config("params.txt");
+    if (config.is_open()) {
+        // Read metadata from the first few lines
+        config >> max_number >> total_step >> interval_step >> output_filename;
+        
+        // Read the rest of the file into the initial state vector
+        double val;
+        while (config >> val) {
+            initial_state.push_back(val);
+        }
+        config.close();
+    } else {
+        std::cerr << "Error: params.txt not found! Create it to run simulation." << std::endl;
+        return 1;
+    }
+
+    int field_size = {{size}}; // Structural size remains from template
+    auto& state = model_RD.container.state;
+    state = initial_state;
+
+    // Use the variables loaded from the file
+    model_RD.eq_kmc_run(1); 
+
+    std::vector<std::vector<double>> field_data;
+    field_data.push_back(state);
+
+    for (int step = 1; step <= total_step; step++) {
+        model_RD.prod_kmc_run(interval_step);
+        field_data.push_back(state);
+        // ... timing and logging logic ...
+    }
+
+    // Save data using the filename loaded from params.txt
+    save_field_to_csv("Results/" + output_filename + ".csv", field_data, field_size, total_t);
+
+    return 0;
+}

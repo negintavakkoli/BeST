@@ -1,0 +1,94 @@
+#pragma once
+
+#include <cmath>
+#include <vector>
+#include <iostream>
+
+// --- Convenience Type Aliases ---
+using double_1d = std::vector<double>;
+using double_2d = std::vector<std::vector<double>>;
+using int_1d = std::vector<int>;
+using int_2d = std::vector<std::vector<int>>;
+
+// --- User-Defined KMC Update Rules ---
+
+{% for rule in rules %}
+{% set func_suffixes = ['_update', '_init'] %}
+
+{% for suffix in func_suffixes %}
+{# Logic to match your naming convention: Diffusion used _func, Reaction did not #}
+{% set final_func_name = rule["name"] + suffix + ('_func') %}
+
+inline void {{ final_func_name }}( size_t n_targets, double t, double dt, int lt, 
+                                    double_1d& {{ rule["name"] }}_prop,
+                                    {% if rule.type == 'reaction' -%}
+                                    const double_2d& {{ rule["name"] }}_rate_reaction_matrix_field,
+                                    const double_2d& {{ rule["name"] }}_factor_matrix_field,
+                                    {% elif rule.type == 'diffusion' -%}
+                                    const double_2d& {{ rule["name"] }}_rate_diffusion_matrix_field,
+                                    {%- endif -%}
+                                    const double_2d& input_states, 
+                                    const double_2d& input_coeffs )
+{          {% if rule.type == 'reaction' %}
+        // --- Reaction Logic ---
+  
+        int factor = 1;
+        double all_comb = 1;
+        double numerator = 1;
+        double denominator = 1;
+        double rate = 1;
+        int comb = 1;
+        static const double factorial[11] = {1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800};
+
+
+        for (size_t i = 0; i < n_targets; ++i) {
+
+          rate = {{ rule["name"] }}_rate_reaction_matrix_field[i][0];
+          all_comb = 1;
+
+
+
+          for (int j = 0; j < {{ rule["name"] }}_factor_matrix_field[i].size(); ++j) {
+            factor = {{ rule["name"] }}_factor_matrix_field[i][j];
+            if (input_states[i][j] < factor) {
+                all_comb = 0;
+                break; 
+            }
+            numerator = 1;
+
+            if (factor <= 10) {          
+              for (int k = 0; k < factor ; ++k){
+                numerator *= (input_states[i][j] - k);
+             }
+             comb = numerator / factorial[factor];
+            } else {
+                // Calculate factorial for large factor
+                denominator = 1.0;
+                for (int k = 0; k < factor; ++k) {
+                    numerator *= (input_states[i][j] - k);
+                    denominator *= (factor - k);
+                }
+                comb = numerator / denominator;
+            }
+            
+            all_comb *= comb;
+            }
+
+            {{ rule["name"] }}_prop[i] = rate * all_comb;
+        
+        
+
+
+        {% elif rule.type == 'diffusion' %}
+        // --- Diffusion Logic ---
+        double rate = 1;
+        for (size_t i = 0; i < n_targets; ++i) {
+
+        {{ rule["name"] }}_prop[i] = {{ rule["name"] }}_rate_diffusion_matrix_field[i][0] * input_states[i][0];
+          
+      {% endif %} 
+          }
+    }
+
+{% endfor %}
+{% endfor %}
